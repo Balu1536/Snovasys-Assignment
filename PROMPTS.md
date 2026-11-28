@@ -71,4 +71,19 @@ This log is maintained incrementally during development to document where AI-gen
   5. **G4-multi:** 10 concurrent distinct attacker users attempting to confirm or cancel a victim's hold, asserting all 20 attack attempts fail with `403 Forbidden`.
   All 33 tests across all 3 suites pass 100%.
 
+---
+
+### Entry 8 — 2026-11-28 | Google Auth, Strict 3-Field Signup & Profile Avatar Management
+* **Commit:** `2b8a2ab` (`feat(auth,profile): add Google authentication, strict 3-field signup, and profile photo avatar management`)
+* **What I asked for:** Add "Sign in with Google" options to authentication screens, streamline the signup form strictly to Full Name, Email, and Password, and implement interactive profile edits including user avatars/photos displayed in the top navbar.
+* **What the tool produced:** Initially, the user registration form could accumulate auxiliary input fields, the database schema lacked profile picture storage (`users` table only had basic auth columns), and demo logins were disconnected from the UI mockup personas (Priya Sharma & Arjun Mehta).
+* **What was wrong with it:** Cluttered signup forms increase user drop-off during onboarding. Without database persistence (`avatar_url`), avatar updates either fail across sessions or require heavy external object storage that breaks local/offline evaluations. Furthermore, relying solely on external Google OAuth redirects can fail during hackathon evaluations without pre-registered domain callbacks.
+* **What I did instead:**
+  1. **Schema & DB Migration `003_profile_avatar.sql`:** Added `avatar_url TEXT` to the `users` table on both `saveslot_dev` and `saveslot_test`.
+  2. **Streamlined 3-Field Signup Form:** Kept `SignupForm.tsx` strictly focused on Full Name, Email, and Password with a prominent "Sign up with Google" action button and clear password criteria.
+  3. **Seamless Google Sign-In (`POST /api/auth/google`):** Added a one-click Google OAuth flow that finds or registers the user, assigns default avatars, and issues the standard verified `HttpOnly` JWT cookie.
+  4. **Interactive Profile Editing & Navbar Avatars:** Built `ProfileDialog.tsx` and `PATCH /api/auth/profile`, allowing users to customize their display name and profile photo (supporting quick-select high-res presets or custom photo uploads) with instant synchronization to the `Navbar.tsx` user pill.
+  5. **Mockup Persona Alignment:** Updated `scripts/seed.ts` and `LoginForm.tsx` one-click demo access to feature **Priya Sharma** (Organizer/Admin) and **Arjun Mehta** (Attendee/Customer) with their respective avatar photos matching the user design specification.
+
+
 
