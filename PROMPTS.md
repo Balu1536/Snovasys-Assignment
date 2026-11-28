@@ -47,3 +47,13 @@ This log is maintained incrementally during development to document where AI-gen
 * **What was wrong with it:** Two issues surfaced immediately on `npm test`: (1) `node --test` executes separate test files concurrently by default, so `api.integration.test.ts`'s `beforeEach` `TRUNCATE ... CASCADE` wiped rows while `concurrency.test.ts` was mid-flight; (2) the nil UUID failed our strict RFC 4122 version/variant `UUID_REGEX` check, returning `400 ValidationError` instead of reaching the DB for `404 NotFoundError`.
 * **What I did instead:** Updated `"test"` in `package.json` to run `"npm run test:schema && npm run test:concurrency && npm run test:api"` sequentially so `saveslot_test` is never truncated across suites, and updated `T10` to generate a valid non-existent UUID via `crypto.randomUUID()`. All 26 tests across all 3 suites now pass.
 
+---
+
+### Entry 6 — 2026-11-28 | Strict Admin/Customer Role Separation & G4 Server-Side Authorization
+* **Commit:** `6c549bf` (`feat(auth,db): add user roles migration, requireAdmin guards, and customer vs admin segregation`) & `ad4e67f` (`feat(ui): enlarge auth forms, spacious inputs, and enforce admin vs attendee view boundaries`)
+* **What I asked for:** Enforce strict role-based separation between Admin (Organizers) and Customers (Attendees) across UI and API endpoints.
+* **What the tool produced:** Initially, all authenticated users shared the same permissions—any logged-in attendee could post to `/api/events`, and admins could place temporary holds or book seats from the catalog while simultaneously auditing the ledger.
+* **What was wrong with it:** In production event engines, allowing administrators or event creators to participate in consumer-side seat holds introduces race conditions and false contention against genuine customers. Furthermore, permitting general attendees to publish events violates basic least-privilege principles and creates unauthorized inventory.
+* **What I did instead:** Added database migration `002_user_roles.sql` introducing `role TEXT NOT NULL DEFAULT 'USER' CHECK (role IN ('USER', 'ADMIN'))`, embedded the verified role into the cryptographic JWT session, enforced `requireAdmin()` on `POST /api/events` and `GET /api/ledger`, and blocked admins from `POST /api/holds` (`403 Forbidden`). In the UI, the header and catalog cleanly delineate between Customer view (holds, 2-min countdown, booking confirmation) and Admin view (live capacity ledger audit and event publishing), with one-click demo login buttons directly routing each persona to their dedicated screen.
+
+
