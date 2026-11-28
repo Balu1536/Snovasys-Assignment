@@ -1,0 +1,49 @@
+# SaveSlot — AI Prompt & Verification Log
+
+This log is maintained incrementally during development to document where AI-generated designs or code had subtle bugs, gaps, or concurrency risks, and how they were corrected and verified.
+
+---
+
+### Entry 1 — 2026-11-28 | Test Database Isolation & `TRUNCATE ... CASCADE` Safety Guard
+* **Commit:** `c54298a` (`feat(db,auth): initialize SaveSlot schema, migration runner, pg pool, JWT auth, and schema tests`)
+* **What I asked for:** Set up the `pg.Pool` singleton in `src/lib/db.ts`, migration runner (`scripts/migrate.ts`), and schema constraint test suite (`tests/schema.test.ts`) using `node:test`.
+* **What the tool produced:** An initial single `DATABASE_URL` pool configuration where test suites ran `TRUNCATE bookings, holds, events, users RESTART IDENTITY CASCADE` in `beforeEach`, which would wipe local seeded development data if run without manually swapping `.env`.
+* **What was wrong with it:** Running `npm test` against the same `DATABASE_URL` used for local development silently destroys `saveslot_dev` seed data (or worse, could hit a non-test database if misconfigured).
+* **What I did instead:** Added `resolveDatabaseUrl(preferTest)` in `src/lib/env.ts` supporting an isolated `TEST_DATABASE_URL` (`saveslot_test`), added a `--test` flag to `scripts/migrate.ts`, and added an explicit `before()` assertion in both `tests/schema.test.ts` and `tests/concurrency.test.ts` that inspects `SELECT current_database()` and refuses to run `TRUNCATE` unless the database name contains `"test"`.
+
+---
+
+### Entry 2 — 2026-11-28 | `confirmHold` Expired-Hold Rollback Trap (G2 / G5)
+* **Commit:** `d6ccecd` (`feat(engine): implement G1-G5 transactional booking engine and concurrency verification suite`)
+* **What I asked for:** Implement `confirmHold()` inside `withTransaction()` so expired holds mark `holds.status = 'EXPIRED'`, restore `available_seats`, and return `410 Gone`.
+* **What the tool produced:** The initial specification pattern threw `GoneError (410)` directly inside `withTransaction()` right after running the `UPDATE holds` and `UPDATE events` queries.
+* **What was wrong with it:** Because `withTransaction()` catches any thrown error and executes `ROLLBACK`, throwing `GoneError` inside the transaction callback would roll back both `status = 'EXPIRED'` and the seat restoration—leaving seats stuck in an expired `ACTIVE` hold even while returning `410 Gone`.
+* **What I did instead:** Structured `confirmHold()` to return `{ kind: "EXPIRED" }` cleanly from `withTransaction()` so PostgreSQL executes `COMMIT` on the expiration and seat restoration first, and only *after* commit throws `GoneError (410)`. Verified with test `G2b` in `tests/concurrency.test.ts`.
+
+---
+
+### Entry 3 — 2026-11-28 | Parallel Duplicate Confirm Race & Key Reuse (G3)
+* **Commit:** `d6ccecd` (`feat(engine): implement G1-G5 transactional booking engine and concurrency verification suite`)
+* **What I asked for:** Make `confirmHold()` idempotent using `Idempotency-Key` and `UNIQUE (user_id, idempotency_key)` on `bookings`.
+* **What the tool produced:** A two-step pattern: check `SELECT * FROM bookings WHERE user_id = $1 AND idempotency_key = $2` at the top of the transaction, then lock the hold via `SELECT * FROM holds WHERE id = $1 FOR UPDATE` and throw `409 Conflict` if `hold.status === 'CONFIRMED'`.
+* **What was wrong with it:** Under real concurrency (10 simultaneous retries with the *same* `Idempotency-Key` before any commit), all 10 transactions pass the initial `bookings` lookup simultaneously. Request 1 locks the hold and commits; Requests 2–10 wake up from `FOR UPDATE`, see `hold.status === 'CONFIRMED'`, and would falsely fail with `409 Conflict` (or hit `23505`) instead of returning the stored booking with `200 OK`. Additionally, reusing an existing `Idempotency-Key` on a *different* `hold_id` needed to be rejected rather than returning the wrong hold's booking.
+* **What I did instead:** Added a post-lock `SELECT * FROM bookings WHERE user_id = $1 AND idempotency_key = $2` check immediately after `SELECT ... FOR UPDATE` on `holds`, and verified `existing.hold_id === holdId` (throwing `409 Conflict` if mismatched). Proven with 10 concurrent `Promise.all` calls in test `G3` and `G3b` in `tests/concurrency.test.ts`.
+
+---
+
+### Entry 4 — 2026-11-28 | Next.js 15 Dynamic Route Handler Typing (`ParamCheck<RouteContext>`)
+* **Commit:** `5a390ce` (`feat(api,sweeper): add REST API routes, 15s hold sweeper, and /api/cron/sweep`)
+* **What I asked for:** Create a shared `withErrorHandler` wrapper in `src/lib/api-utils.ts` for all API route handlers (`/api/auth/*`, `/api/events`, `/api/holds/[holdId]/confirm`, `/api/bookings/[bookingId]/cancel`).
+* **What the tool produced:** A single `withErrorHandler` signature with an optional second parameter `ctx?: { params: Promise<Record<string, string>> }`.
+* **What was wrong with it:** Next.js 15's `next build` type-generator strictly validates `ParamCheck<RouteContext>` on every exported `POST`/`GET` handler. Routes without dynamic segments (like `/api/auth/login`) failed to compile because `ctx` was typed as `... | undefined` instead of omitted or strictly matched.
+* **What I did instead:** Split the wrapper into `withErrorHandler(SimpleHandler)` for static routes and `withParamsErrorHandler(ParamsHandler)` for dynamic `[holdId]` / `[bookingId]` routes so `next build` passes strict typechecking across all 15 routes.
+
+---
+
+### Entry 5 — 2026-11-28 | Parallel Test Runner `TRUNCATE` Collision & Nil-UUID Rejection
+* **Commit:** `b91aa5d` (`test,docs: add API integration tests, sequential test runner, and README`)
+* **What I asked for:** Run all three test suites (`tests/schema.test.ts`, `tests/concurrency.test.ts`, `tests/api.integration.test.ts`) via `npm test`.
+* **What the tool produced:** `package.json` configured `"test": "tsx --test tests/*.test.ts"` and `T10` in `tests/api.integration.test.ts` used `"00000000-0000-0000-0000-000000000000"` as a non-existent hold ID.
+* **What was wrong with it:** Two issues surfaced immediately on `npm test`: (1) `node --test` executes separate test files concurrently by default, so `api.integration.test.ts`'s `beforeEach` `TRUNCATE ... CASCADE` wiped rows while `concurrency.test.ts` was mid-flight; (2) the nil UUID failed our strict RFC 4122 version/variant `UUID_REGEX` check, returning `400 ValidationError` instead of reaching the DB for `404 NotFoundError`.
+* **What I did instead:** Updated `"test"` in `package.json` to run `"npm run test:schema && npm run test:concurrency && npm run test:api"` sequentially so `saveslot_test` is never truncated across suites, and updated `T10` to generate a valid non-existent UUID via `crypto.randomUUID()`. All 26 tests across all 3 suites now pass.
+
