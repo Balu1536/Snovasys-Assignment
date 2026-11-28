@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import Navbar from "@/components/Navbar";
 import EventRow from "@/components/EventRow";
 import CreateEventDialog from "@/components/CreateEventDialog";
+import { useAuth } from "@/components/AuthProvider";
 
 interface HoldInfo {
   id: string;
@@ -23,6 +24,8 @@ interface EventData {
 }
 
 export default function EventsPageContent() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const [events, setEvents] = useState<EventData[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -44,12 +47,13 @@ export default function EventsPageContent() {
   useEffect(() => {
     fetchEvents();
     if (
+      isAdmin &&
       typeof window !== "undefined" &&
       new URLSearchParams(window.location.search).get("create") === "1"
     ) {
       setDialogOpen(true);
     }
-  }, [fetchEvents]);
+  }, [fetchEvents, isAdmin]);
 
   useEffect(() => {
     const id = setInterval(fetchEvents, 10_000);
@@ -156,11 +160,13 @@ export default function EventsPageContent() {
           </div>
         )}
 
-        <CreateEventDialog
-          open={dialogOpen}
-          onClose={() => setDialogOpen(false)}
-          onCreated={fetchEvents}
-        />
+        {isAdmin && (
+          <CreateEventDialog
+            open={dialogOpen}
+            onClose={() => setDialogOpen(false)}
+            onCreated={fetchEvents}
+          />
+        )}
       </main>
     </>
   );

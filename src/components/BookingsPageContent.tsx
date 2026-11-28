@@ -149,6 +149,10 @@ export default function BookingsPageContent() {
       router.push("/login");
       return;
     }
+    if (!authLoading && user?.role === "ADMIN") {
+      router.push("/ledger");
+      return;
+    }
     if (user) fetchData();
   }, [user, authLoading, router, fetchData]);
 

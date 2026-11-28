@@ -13,6 +13,8 @@ export default function Navbar({ onCreateEvent }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
+  const isAdmin = user?.role === "ADMIN";
+
   const initials = user?.fullName
     ? user.fullName
         .split(" ")
@@ -33,7 +35,7 @@ export default function Navbar({ onCreateEvent }: NavbarProps) {
   return (
     <nav className="navbar">
       <div className="navbar-left">
-        <Link href="/" className="navbar-brand">
+        <Link href={isAdmin ? "/ledger" : "/"} className="navbar-brand">
           SaveSlot
         </Link>
 
@@ -44,7 +46,7 @@ export default function Navbar({ onCreateEvent }: NavbarProps) {
           >
             Browse Events
           </Link>
-          {user && (
+          {user && !isAdmin && (
             <Link
               href="/bookings"
               className={`navbar-link${pathname === "/bookings" ? " active" : ""}`}
@@ -52,24 +54,31 @@ export default function Navbar({ onCreateEvent }: NavbarProps) {
               My Holds &amp; Bookings
             </Link>
           )}
-          <Link
-            href="/ledger"
-            className={`navbar-link${pathname === "/ledger" ? " active" : ""}`}
-          >
-            Ledger Audit
-          </Link>
+          {isAdmin && (
+            <Link
+              href="/ledger"
+              className={`navbar-link${pathname === "/ledger" ? " active" : ""}`}
+            >
+              Ledger Audit
+            </Link>
+          )}
         </div>
       </div>
 
       <div className="navbar-right">
         {loading ? null : user ? (
           <>
-            <button className="btn-nav-create" onClick={handleCreateClick}>
-              + Create Event
-            </button>
+            {isAdmin && (
+              <button className="btn-nav-create" onClick={handleCreateClick}>
+                + Create Event
+              </button>
+            )}
             <span className="navbar-user-pill">
               <span className="navbar-avatar">{initials}</span>
-              <span>{user.fullName}</span>
+              <span>
+                {user.fullName}
+                {isAdmin ? " (Admin)" : ""}
+              </span>
             </span>
             <button className="btn-nav" onClick={logout}>
               Logout

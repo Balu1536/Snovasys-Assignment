@@ -32,7 +32,11 @@ export default function LoginForm() {
         }
 
         await refresh();
-        router.push("/");
+        if (data.user?.role === "ADMIN") {
+          router.push("/ledger");
+        } else {
+          router.push("/");
+        }
       } catch {
         setError("Network error. Please try again.");
       } finally {
@@ -110,8 +114,8 @@ export default function LoginForm() {
                 disabled={busy}
                 onClick={() => performLogin("alice@saveslot.dev", "DemoPass123!")}
               >
-                Alice — Organizer
-                <small>alice@saveslot.dev</small>
+                <div>Alice — Admin</div>
+                <small>alice@saveslot.dev • Live Ledger</small>
               </button>
               <button
                 type="button"
@@ -119,8 +123,8 @@ export default function LoginForm() {
                 disabled={busy}
                 onClick={() => performLogin("bob@saveslot.dev", "DemoPass123!")}
               >
-                Bob — Attendee
-                <small>bob@saveslot.dev</small>
+                <div>Bob — Customer</div>
+                <small>bob@saveslot.dev • Seat Holds</small>
               </button>
             </div>
           </div>

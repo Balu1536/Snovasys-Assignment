@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
+import { useAuth } from "@/components/AuthProvider";
 
 interface LedgerEvent {
   id: string;
@@ -25,6 +27,8 @@ interface LedgerTotals {
 }
 
 export default function LedgerDashboard() {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const [events, setEvents] = useState<LedgerEvent[]>([]);
   const [totals, setTotals] = useState<LedgerTotals>({
     totalCapacity: 0,
@@ -52,10 +56,20 @@ export default function LedgerDashboard() {
   }, []);
 
   useEffect(() => {
-    fetchLedger();
-    const id = setInterval(() => fetchLedger(), 10_000);
-    return () => clearInterval(id);
-  }, [fetchLedger]);
+    if (!authLoading && !user) {
+      router.push("/login");
+      return;
+    }
+    if (!authLoading && user && user.role !== "ADMIN") {
+      router.push("/");
+      return;
+    }
+    if (user?.role === "ADMIN") {
+      fetchLedger();
+      const id = setInterval(() => fetchLedger(), 10_000);
+      return () => clearInterval(id);
+    }
+  }, [user, authLoading, router, fetchLedger]);
 
   const formatDate = (d: string | null) => {
     if (!d) return "Flexible date";

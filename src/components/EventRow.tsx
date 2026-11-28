@@ -26,6 +26,7 @@ interface EventRowProps {
 
 export default function EventRow({ event, onMutated }: EventRowProps) {
   const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const [seatCount, setSeatCount] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -118,7 +119,22 @@ export default function EventRow({ event, onMutated }: EventRowProps) {
         <div className="event-right-col">
           <span className={`${pillClass} mono`}>{pillText}</span>
 
-          {!soldOut && (
+          {isAdmin && (
+            <span
+              className="pill"
+              style={{
+                background: "#EFF6FF",
+                color: "var(--color-cobalt)",
+                border: "1px solid #BFDBFE",
+                fontSize: "0.775rem",
+                fontWeight: 600,
+              }}
+            >
+              Admin Mode (Manage in Ledger)
+            </span>
+          )}
+
+          {!soldOut && !isAdmin && (
             <div className="event-actions">
               <div className="stepper">
                 <button
