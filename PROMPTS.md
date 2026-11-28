@@ -56,4 +56,19 @@ This log is maintained incrementally during development to document where AI-gen
 * **What was wrong with it:** In production event engines, allowing administrators or event creators to participate in consumer-side seat holds introduces race conditions and false contention against genuine customers. Furthermore, permitting general attendees to publish events violates basic least-privilege principles and creates unauthorized inventory.
 * **What I did instead:** Added database migration `002_user_roles.sql` introducing `role TEXT NOT NULL DEFAULT 'USER' CHECK (role IN ('USER', 'ADMIN'))`, embedded the verified role into the cryptographic JWT session, enforced `requireAdmin()` on `POST /api/events` and `GET /api/ledger`, and blocked admins from `POST /api/holds` (`403 Forbidden`). In the UI, the header and catalog cleanly delineate between Customer view (holds, 2-min countdown, booking confirmation) and Admin view (live capacity ledger audit and event publishing), with one-click demo login buttons directly routing each persona to their dedicated screen.
 
+---
+
+### Entry 7 — 2026-11-28 | N-Way Multi-User Concurrent Blast Verification (G0–G5 Across Distinct Logins)
+* **Commit:** `9222b88` (`test: add multi-user concurrent blast test suites for G0-G5 with 20 distinct logins`)
+* **What I asked for:** Expand the verification test suite so that concurrency gates are validated not just with 2 alternating users, but across 10 to 20 distinct simultaneous logins and distinct concurrent actors racing against PostgreSQL at the exact same millisecond.
+* **What the tool produced:** Earlier tests ran parallel `Promise.all` with only 2 test accounts (`userA` and `userB`), which demonstrated database locking but did not prove session isolation, distinct winning hold ownership across N distinct users, or multi-attacker isolation.
+* **What was wrong with it:** In real-world ticket drops, dozens of completely separate users with different cookies and tokens hit the API simultaneously. Testing with alternating accounts can hide subtle bugs with token collision, user-level idempotency key scope, or multi-user lock starvation.
+* **What I did instead:** Added 7 new automated multi-user tests across `tests/concurrency.test.ts` and `tests/api.integration.test.ts`:
+  1. **G0-multi & T13/T14:** 10 distinct users signing up and logging in simultaneously, proving session isolation and zero token race conditions.
+  2. **G1-multi:** 20 distinct users simultaneously racing for 5 seats—asserting exactly 5 distinct users win, 15 fail with 409 Conflict, and winning hold records belong to 5 different `user_id`s with zero oversell.
+  3. **G2-multi:** 8 new distinct users racing for expired holds being reclaimed on-the-fly, confirming zero double restoration.
+  4. **G3-multi:** 4 distinct users each firing 3 parallel confirm retries with their own idempotency keys (12 simultaneous requests), resulting in exactly 4 distinct bookings.
+  5. **G4-multi:** 10 concurrent distinct attacker users attempting to confirm or cancel a victim's hold, asserting all 20 attack attempts fail with `403 Forbidden`.
+  All 33 tests across all 3 suites pass 100%.
+
 
