@@ -14,6 +14,7 @@ export interface SessionUser {
   email: string;
   fullName?: string;
   role?: UserRole;
+  avatarUrl?: string | null;
 }
 
 function getJwtSecret(): Uint8Array {
@@ -46,6 +47,7 @@ export async function signSessionToken(payload: SessionUser): Promise<string> {
     email: payload.email,
     fullName: payload.fullName,
     role: payload.role ?? "USER",
+    avatarUrl: payload.avatarUrl ?? null,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.userId)
@@ -69,6 +71,8 @@ export async function verifySessionToken(
       fullName:
         typeof payload.fullName === "string" ? payload.fullName : undefined,
       role,
+      avatarUrl:
+        typeof payload.avatarUrl === "string" ? payload.avatarUrl : undefined,
     };
   } catch {
     return null;

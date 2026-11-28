@@ -7,6 +7,7 @@ interface User {
   fullName: string;
   email: string;
   role: "USER" | "ADMIN";
+  avatarUrl?: string | null;
 }
 
 interface AuthContextValue {

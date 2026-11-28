@@ -20,8 +20,9 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     email: string;
     password_hash: string;
     role: "USER" | "ADMIN";
+    avatar_url: string | null;
   }>(
-    "SELECT id, full_name, email, password_hash, role FROM users WHERE email = $1",
+    "SELECT id, full_name, email, password_hash, role, avatar_url FROM users WHERE email = $1",
     [email]
   );
 
@@ -36,11 +37,18 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     email: user.email,
     fullName: user.full_name,
     role: user.role,
+    avatarUrl: user.avatar_url,
   });
 
   await setSessionCookie(token);
 
   return NextResponse.json({
-    user: { id: user.id, fullName: user.full_name, email: user.email, role: user.role },
+    user: {
+      id: user.id,
+      fullName: user.full_name,
+      email: user.email,
+      role: user.role,
+      avatarUrl: user.avatar_url,
+    },
   });
 });

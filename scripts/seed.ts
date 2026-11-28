@@ -54,9 +54,21 @@ async function seed(): Promise<void> {
     const passwordHash = await bcrypt.hash("DemoPass123!", 10);
 
     const demoUsers = [
-      { fullName: "Alice Admin", email: "alice@saveslot.dev", role: "ADMIN" },
-      { fullName: "Bob Customer", email: "bob@saveslot.dev", role: "USER" },
-      { fullName: "Maya Organizer", email: "organizer@saveslot.dev", role: "ADMIN" },
+      {
+        fullName: "Priya Sharma",
+        email: "priya.sharma@example.in",
+        role: "ADMIN",
+        avatarUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80",
+      },
+      {
+        fullName: "Arjun Mehta",
+        email: "arjun.mehta@example.in",
+        role: "USER",
+        avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
+      },
+      { fullName: "Alice Admin", email: "alice@saveslot.dev", role: "ADMIN", avatarUrl: null },
+      { fullName: "Bob Customer", email: "bob@saveslot.dev", role: "USER", avatarUrl: null },
+      { fullName: "Maya Organizer", email: "organizer@saveslot.dev", role: "ADMIN", avatarUrl: null },
     ];
 
     let organizerId = "";
@@ -64,16 +76,21 @@ async function seed(): Promise<void> {
 
     for (const u of demoUsers) {
       const { rows } = await pool.query<{ id: string; email: string }>(
-        `INSERT INTO users (full_name, email, password_hash, role)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO users (full_name, email, password_hash, role, avatar_url)
+         VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (email) DO UPDATE
            SET full_name = EXCLUDED.full_name,
-               role = EXCLUDED.role
+               role = EXCLUDED.role,
+               avatar_url = COALESCE(EXCLUDED.avatar_url, users.avatar_url)
          RETURNING id, email`,
-        [u.fullName, u.email, passwordHash, u.role]
+        [u.fullName, u.email, passwordHash, u.role, u.avatarUrl]
       );
-      if (u.email === "organizer@saveslot.dev") organizerId = rows[0].id;
-      if (u.email === "bob@saveslot.dev") bobId = rows[0].id;
+      if (u.email === "priya.sharma@example.in" || (u.email === "organizer@saveslot.dev" && !organizerId)) {
+        organizerId = rows[0].id;
+      }
+      if (u.email === "bob@saveslot.dev" || u.email === "arjun.mehta@example.in") {
+        if (!bobId) bobId = rows[0].id;
+      }
     }
 
     for (const ev of SEED_EVENTS) {
