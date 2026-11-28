@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment secrets
+.env
+.env.local
+.env.test
+.env.*.local
+
+# Documentation folder provided locally (do not publish private hackathon docs if unwanted; adjust as needed)
+documentation/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
