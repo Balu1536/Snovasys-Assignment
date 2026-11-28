@@ -17,9 +17,9 @@ export default function HoldDrawer({
   onConfirmed,
   onReleased,
 }: HoldDrawerProps) {
-  const [secondsLeft, setSecondsLeft] = useState(() => {
-    return Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000));
-  });
+  const [secondsLeft, setSecondsLeft] = useState(() =>
+    Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000))
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const idempotencyKeyRef = useRef(crypto.randomUUID());
@@ -33,13 +33,15 @@ export default function HoldDrawer({
       setSecondsLeft(remaining);
       if (remaining <= 0) {
         clearInterval(interval);
+        onReleased();
       }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [expiresAt]);
+  }, [expiresAt, onReleased]);
 
   const expired = secondsLeft <= 0;
+  const urgent = secondsLeft > 0 && secondsLeft <= 30;
   const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const seconds = String(secondsLeft % 60).padStart(2, "0");
 
@@ -86,39 +88,40 @@ export default function HoldDrawer({
 
   return (
     <div className="hold-drawer">
-      <div className="hold-drawer-info">
-        <span className={`hold-timer mono${expired ? " expired" : ""}`}>
-          {expired ? "00:00" : `${minutes}:${seconds}`}
-        </span>
+      <div className="hold-drawer-left">
         <span className="hold-label">
-          Holding <strong className="mono">{seatCount}</strong> seat{seatCount !== 1 ? "s" : ""}
-          {expired ? " — expired" : ""}
+          Active Hold: <span className="mono">{seatCount}</span> seat{seatCount !== 1 ? "s" : ""}
+        </span>
+        <span
+          className={`hold-timer-pill${expired ? " expired" : urgent ? " urgent" : ""}`}
+        >
+          {expired ? "Hold expired" : `Expires in ${minutes}:${seconds}`}
         </span>
       </div>
 
       {error && (
-        <div className="form-error" style={{ marginBottom: 0, fontSize: "0.75rem" }}>
+        <div className="form-error" style={{ marginBottom: 0, fontSize: "0.78rem" }}>
           {error}
         </div>
       )}
 
       <div className="hold-drawer-actions">
+        <button
+          className="btn btn-secondary btn-sm"
+          onClick={handleRelease}
+          disabled={busy}
+        >
+          {expired ? "Dismiss" : "Release Hold"}
+        </button>
         {!expired && (
           <button
             className="btn btn-primary btn-sm"
             onClick={handleConfirm}
             disabled={busy}
           >
-            {busy ? "…" : "Confirm Booking"}
+            {busy ? "Confirming…" : "Confirm Booking"}
           </button>
         )}
-        <button
-          className="btn btn-danger btn-sm"
-          onClick={handleRelease}
-          disabled={busy}
-        >
-          {expired ? "Dismiss" : "Release Hold"}
-        </button>
       </div>
     </div>
   );

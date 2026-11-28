@@ -43,9 +43,9 @@ export default function EventRow({ event, onMutated }: EventRowProps) {
 
   const pillText = soldOut
     ? "Sold Out"
-    : available <= 10
-      ? `${available} left`
-      : `${available} / ${capacity}`;
+    : pct <= 0.1
+      ? `Low Stock: ${available} / ${capacity} left`
+      : `Available: ${available} / ${capacity} seats`;
 
   const maxHold = Math.max(0, available);
   const clampedSeat = Math.min(seatCount, maxHold);
@@ -79,6 +79,7 @@ export default function EventRow({ event, onMutated }: EventRowProps) {
       if (!res.ok) {
         const data = await res.json().catch(() => null);
         setError(data?.message || `Error ${res.status}`);
+        onMutated();
         return;
       }
       onMutated();
@@ -89,28 +90,36 @@ export default function EventRow({ event, onMutated }: EventRowProps) {
     }
   }, [user, event.id, clampedSeat, onMutated]);
 
+  const dateLabel = formatDate(event.event_date);
+
   return (
-    <>
+    <div className="event-card-group">
       <div className="event-row">
         <div className="event-info">
           <div className="event-name">{event.name}</div>
           <div className="event-meta">
-            {event.category && <span>{event.category}</span>}
-            {event.venue && <span>{event.venue}</span>}
-            {formatDate(event.event_date) && <span>{formatDate(event.event_date)}</span>}
+            {event.venue && (
+              <span className="event-meta-item">📍 {event.venue}</span>
+            )}
+            {dateLabel && (
+              <span className="event-meta-item">📅 {dateLabel}</span>
+            )}
+            {event.category && (
+              <span className="event-meta-item">• {event.category}</span>
+            )}
           </div>
           {error && (
-            <div className="form-error" style={{ marginTop: 6, marginBottom: 0 }}>
+            <div className="form-error" style={{ marginTop: 10, marginBottom: 0 }}>
               {error}
             </div>
           )}
         </div>
 
-        <div className="event-actions">
-          <span className={pillClass}>{pillText}</span>
+        <div className="event-right-col">
+          <span className={`${pillClass} mono`}>{pillText}</span>
 
           {!soldOut && (
-            <>
+            <div className="event-actions">
               <div className="stepper">
                 <button
                   onClick={() => setSeatCount((c) => Math.max(1, c - 1))}
@@ -134,9 +143,9 @@ export default function EventRow({ event, onMutated }: EventRowProps) {
                 onClick={handleHold}
                 disabled={busy || clampedSeat < 1}
               >
-                {busy ? "…" : "Hold Seats"}
+                {busy ? "Holding…" : "Hold Seats"}
               </button>
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -151,6 +160,6 @@ export default function EventRow({ event, onMutated }: EventRowProps) {
           onReleased={onMutated}
         />
       ))}
-    </>
+    </div>
   );
 }

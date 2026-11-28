@@ -1,32 +1,91 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 
-export default function Navbar() {
+interface NavbarProps {
+  onCreateEvent?: () => void;
+}
+
+export default function Navbar({ onCreateEvent }: NavbarProps) {
   const { user, loading, logout } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const initials = user?.fullName
+    ? user.fullName
+        .split(" ")
+        .map((n) => n[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
+    : "";
+
+  const handleCreateClick = () => {
+    if (onCreateEvent) {
+      onCreateEvent();
+    } else {
+      router.push("/?create=1");
+    }
+  };
 
   return (
     <nav className="navbar">
-      <Link href="/" className="navbar-brand">
-        SaveSlot
-      </Link>
+      <div className="navbar-left">
+        <Link href="/" className="navbar-brand">
+          SaveSlot
+        </Link>
 
-      <div className="navbar-links">
+        <div className="navbar-nav">
+          <Link
+            href="/"
+            className={`navbar-link${pathname === "/" ? " active" : ""}`}
+          >
+            Browse Events
+          </Link>
+          {user && (
+            <Link
+              href="/bookings"
+              className={`navbar-link${pathname === "/bookings" ? " active" : ""}`}
+            >
+              My Holds &amp; Bookings
+            </Link>
+          )}
+          <Link
+            href="/ledger"
+            className={`navbar-link${pathname === "/ledger" ? " active" : ""}`}
+          >
+            Ledger Audit
+          </Link>
+        </div>
+      </div>
+
+      <div className="navbar-right">
         {loading ? null : user ? (
           <>
-            <Link href="/">Events</Link>
-            <Link href="/bookings">My Bookings</Link>
-            <span className="navbar-user">{user.fullName}</span>
+            <button className="btn-nav-create" onClick={handleCreateClick}>
+              + Create Event
+            </button>
+            <span className="navbar-user-pill">
+              <span className="navbar-avatar">{initials}</span>
+              <span>{user.fullName}</span>
+            </span>
             <button className="btn-nav" onClick={logout}>
               Logout
             </button>
           </>
         ) : (
           <>
-            <Link href="/">Browse</Link>
-            <Link href="/login">Login</Link>
-            <Link href="/signup">Sign Up</Link>
+            <Link
+              href="/login"
+              className={`navbar-link${pathname === "/login" ? " active" : ""}`}
+            >
+              Sign In
+            </Link>
+            <Link href="/signup" className="btn-nav-create">
+              Sign Up
+            </Link>
           </>
         )}
       </div>

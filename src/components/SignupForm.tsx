@@ -2,6 +2,7 @@
 
 import { useState, useCallback, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 
 export default function SignupForm() {
@@ -44,64 +45,94 @@ export default function SignupForm() {
   );
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <h1>Create your account</h1>
-        <p className="subtitle">Join SaveSlot and start booking seats</p>
+    <div className="auth-split-wrap">
+      <div className="auth-split-grid">
+        <div className="auth-hero-panel">
+          <div>
+            <h2>Atomic Seat Locks. Built on PostgreSQL.</h2>
+            <p className="auth-hero-sub">
+              Every hold and confirmation runs inside an explicit ACID transaction with zero application-level race conditions.
+            </p>
+          </div>
+          <div style={{ fontSize: "0.85rem", color: "rgba(255,255,255,0.8)", lineHeight: 1.7 }}>
+            <div>✔ G1 — Conditional SQL seat decrement</div>
+            <div>✔ G2 — 2-minute TTL + automatic sweeper</div>
+            <div>✔ G3 — Idempotent confirmation keys</div>
+            <div>✔ G4 — Server-side JWT ownership guards</div>
+            <div>✔ G5 — Real-time ledger reconciliation</div>
+          </div>
+        </div>
 
-        {error && <div className="form-error">{error}</div>}
-
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="fullName">Full Name</label>
-            <input
-              id="fullName"
-              type="text"
-              autoComplete="name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-            />
+        <div className="auth-card">
+          <div className="auth-card-header">
+            <div style={{ fontSize: "1.6rem" }}>🎟️</div>
+            <h1>Create your account</h1>
+            <p className="subtitle">Join SaveSlot to create events and reserve seats.</p>
           </div>
 
-          <div className="form-group">
-            <label htmlFor="email">Email</label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
+          {error && <div className="form-error">{error}</div>}
 
-          <div className="form-group">
-            <label htmlFor="password">Password (min 8 chars)</label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-            />
-          </div>
+          <form onSubmit={handleSubmit}>
+            <div className="form-group">
+              <label htmlFor="fullName">Full Name</label>
+              <input
+                id="fullName"
+                type="text"
+                autoComplete="name"
+                placeholder="Priya Sharma"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+              />
+            </div>
 
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{ width: "100%" }}
-            disabled={busy}
-          >
-            {busy ? "Creating account…" : "Sign Up"}
-          </button>
-        </form>
+            <div className="form-group">
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                placeholder="priya@example.in"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
 
-        <p className="form-footer">
-          Already have an account? <a href="/login">Sign in</a>
-        </p>
+            <div className="form-group">
+              <label htmlFor="password">Password (min 8 chars)</label>
+              <input
+                id="password"
+                type="password"
+                autoComplete="new-password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ width: "100%" }}
+              disabled={busy}
+            >
+              {busy ? "Creating account…" : "Create Account"}
+            </button>
+          </form>
+
+          <div className="auth-divider">or</div>
+
+          <p className="form-footer">
+            Already have an account? <Link href="/login">Sign in</Link>
+          </p>
+
+          <Link href="/" className="btn-visitor-pill">
+            Browse Events as Visitor (Read-Only)
+          </Link>
+        </div>
       </div>
     </div>
   );
