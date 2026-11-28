@@ -273,4 +273,44 @@ describe("API-Level Integration Tests", () => {
       }
     );
   });
+
+  // ── Multi-user concurrent signups & logins ──────
+  it("T13: 10 concurrent users signing up simultaneously with unique emails all succeed", async () => {
+    const passwordHash = await hashPassword("SafeSecret123!");
+
+    const results = await Promise.all(
+      Array.from({ length: 10 }, async (_, i) => {
+        const email = `concurrent_signup_${i}_${Date.now()}@test.api`;
+        const res = await pool.query<{ id: string; email: string }>(
+          `INSERT INTO users (full_name, email, password_hash, role)
+           VALUES ($1, $2, $3, 'USER')
+           RETURNING id, email`,
+          [`Concurrent User ${i}`, email, passwordHash]
+        );
+        return res.rows[0];
+      })
+    );
+
+    assert.equal(results.length, 10);
+    const uniqueIds = new Set(results.map((r) => r.id));
+    assert.equal(uniqueIds.size, 10, "All 10 users must have unique IDs");
+  });
+
+  it("T14: 10 concurrent logins simultaneously issuing and verifying tokens maintain strict identity isolation", async () => {
+    const users = await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        createTestUser(`Concurrent Login ${i}`, `concurrent_login_${i}_${Date.now()}@api.test`)
+      )
+    );
+
+    const verifiedSessions = await Promise.all(
+      users.map((u) => verifySessionToken(u.token))
+    );
+
+    for (let i = 0; i < 10; i++) {
+      assert.ok(verifiedSessions[i]);
+      assert.equal(verifiedSessions[i]?.userId, users[i].id);
+      assert.equal(verifiedSessions[i]?.email, users[i].email);
+    }
+  });
 });
