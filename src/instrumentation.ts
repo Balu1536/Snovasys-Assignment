@@ -1,14 +1,11 @@
-import { startSweeper } from "@/lib/sweeper";
-
 /**
  * Next.js instrumentation hook — runs once when the server starts.
- * Starts the 15-second background sweeper for hold expiry (G2).
- *
- * On Vercel (serverless), this only stays alive while a function is warm.
- * The /api/cron/sweep endpoint compensates via Vercel Cron.
+ * Dynamically imports sweeper only in the Node.js runtime so Edge
+ * compilation never bundles `pg` or Node built-ins like `fs`.
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { startSweeper } = await import("@/lib/sweeper");
     startSweeper();
   }
 }
