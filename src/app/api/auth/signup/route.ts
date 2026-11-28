@@ -19,10 +19,15 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
   const passwordHash = await hashPassword(password);
 
   try {
-    const { rows } = await pool.query<{ id: string; full_name: string; email: string }>(
-      `INSERT INTO users (full_name, email, password_hash)
-       VALUES ($1, $2, $3)
-       RETURNING id, full_name, email`,
+    const { rows } = await pool.query<{
+      id: string;
+      full_name: string;
+      email: string;
+      role: "USER" | "ADMIN";
+    }>(
+      `INSERT INTO users (full_name, email, password_hash, role)
+       VALUES ($1, $2, $3, 'USER')
+       RETURNING id, full_name, email, role`,
       [fullName, email, passwordHash]
     );
 
@@ -31,12 +36,13 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
       userId: user.id,
       email: user.email,
       fullName: user.full_name,
+      role: user.role,
     });
 
     await setSessionCookie(token);
 
     return NextResponse.json(
-      { user: { id: user.id, fullName: user.full_name, email: user.email } },
+      { user: { id: user.id, fullName: user.full_name, email: user.email, role: user.role } },
       { status: 201 }
     );
   } catch (err: unknown) {

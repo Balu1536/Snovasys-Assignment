@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/auth";
 import { withTransaction } from "@/lib/db";
 import { withErrorHandler } from "@/lib/api-utils";
 import { reclaimExpiredHolds } from "@/services/booking-service";
@@ -17,6 +18,7 @@ export interface EventLedgerRow {
 }
 
 export const GET = withErrorHandler(async () => {
+  await requireAdmin();
   const rows = await withTransaction(async (client) => {
     await reclaimExpiredHolds(client);
 

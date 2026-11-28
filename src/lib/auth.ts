@@ -1,16 +1,19 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
-import { AuthError } from "./errors";
+import { AuthError, ForbiddenError } from "./errors";
 
 export const SESSION_COOKIE_NAME = "session_token";
 const TOKEN_TTL = "7d";
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
+export type UserRole = "USER" | "ADMIN";
+
 export interface SessionUser {
   userId: string;
   email: string;
   fullName?: string;
+  role?: UserRole;
 }
 
 function getJwtSecret(): Uint8Array {
@@ -42,6 +45,7 @@ export async function signSessionToken(payload: SessionUser): Promise<string> {
   return new SignJWT({
     email: payload.email,
     fullName: payload.fullName,
+    role: payload.role ?? "USER",
   })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.userId)
@@ -58,11 +62,13 @@ export async function verifySessionToken(
     if (!payload.sub || typeof payload.email !== "string") {
       return null;
     }
+    const role: UserRole = payload.role === "ADMIN" ? "ADMIN" : "USER";
     return {
       userId: payload.sub,
       email: payload.email,
       fullName:
         typeof payload.fullName === "string" ? payload.fullName : undefined,
+      role,
     };
   } catch {
     return null;
@@ -105,6 +111,14 @@ export async function requireUser(): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) {
     throw new AuthError("Authentication required");
+  }
+  return user;
+}
+
+export async function requireAdmin(): Promise<SessionUser> {
+  const user = await requireUser();
+  if (user.role !== "ADMIN") {
+    throw new ForbiddenError("Admin access required.");
   }
   return user;
 }

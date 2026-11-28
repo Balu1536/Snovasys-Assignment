@@ -8,6 +8,11 @@ export const GET = withErrorHandler(async () => {
     return NextResponse.json({ user: null });
   }
   return NextResponse.json({
-    user: { id: user.userId, fullName: user.fullName, email: user.email },
+    user: {
+      id: user.userId,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role ?? "USER",
+    },
   });
 });

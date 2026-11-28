@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser, requireUser } from "@/lib/auth";
+import { getCurrentUser, requireAdmin } from "@/lib/auth";
 import { withErrorHandler } from "@/lib/api-utils";
 import { createEvent, listEventsWithUserHolds } from "@/services/event-service";
 
@@ -10,7 +10,7 @@ export const GET = withErrorHandler(async () => {
 });
 
 export const POST = withErrorHandler(async (req: NextRequest) => {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const body = await req.json().catch(() => null);
 
   const event = await createEvent({

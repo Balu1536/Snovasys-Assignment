@@ -54,24 +54,26 @@ async function seed(): Promise<void> {
     const passwordHash = await bcrypt.hash("DemoPass123!", 10);
 
     const demoUsers = [
-      { fullName: "Alice Demo", email: "alice@saveslot.dev" },
-      { fullName: "Bob Demo", email: "bob@saveslot.dev" },
-      { fullName: "Maya Organizer", email: "organizer@saveslot.dev" },
+      { fullName: "Alice Admin", email: "alice@saveslot.dev", role: "ADMIN" },
+      { fullName: "Bob Customer", email: "bob@saveslot.dev", role: "USER" },
+      { fullName: "Maya Organizer", email: "organizer@saveslot.dev", role: "ADMIN" },
     ];
 
     let organizerId = "";
-    let aliceId = "";
+    let bobId = "";
 
     for (const u of demoUsers) {
       const { rows } = await pool.query<{ id: string; email: string }>(
-        `INSERT INTO users (full_name, email, password_hash)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name
+        `INSERT INTO users (full_name, email, password_hash, role)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (email) DO UPDATE
+           SET full_name = EXCLUDED.full_name,
+               role = EXCLUDED.role
          RETURNING id, email`,
-        [u.fullName, u.email, passwordHash]
+        [u.fullName, u.email, passwordHash, u.role]
       );
       if (u.email === "organizer@saveslot.dev") organizerId = rows[0].id;
-      if (u.email === "alice@saveslot.dev") aliceId = rows[0].id;
+      if (u.email === "bob@saveslot.dev") bobId = rows[0].id;
     }
 
     for (const ev of SEED_EVENTS) {
@@ -108,12 +110,12 @@ async function seed(): Promise<void> {
             `INSERT INTO holds (event_id, user_id, seat_count, status, expires_at)
              VALUES ($1, $2, $3, 'CONFIRMED', NOW() + INTERVAL '2 minutes')
              RETURNING id`,
-            [eventId, aliceId, bookedSeats]
+            [eventId, bobId, bookedSeats]
           );
           await client.query(
             `INSERT INTO bookings (hold_id, event_id, user_id, seat_count, idempotency_key, status)
              VALUES ($1, $2, $3, $4, $5, 'CONFIRMED')`,
-            [holdRows[0].id, eventId, aliceId, bookedSeats, `seed-${eventId}`]
+            [holdRows[0].id, eventId, bobId, bookedSeats, `seed-${eventId}`]
           );
         }
         await client.query("COMMIT");
