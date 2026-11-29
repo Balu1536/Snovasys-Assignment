@@ -14,6 +14,7 @@
     "test:concurrency": "tsx --test tests/concurrency.test.ts",
     "test:api": "tsx --test tests/api.integration.test.ts",
     "test:load": "tsx scripts/load-test.ts",
+    "test:e2e": "playwright test",
     "test": "npm run test:schema && npm run test:concurrency && npm run test:api"
   },
   "dependencies": {
@@ -25,6 +26,7 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.14.0",
     "@types/pg": "^8.11.11",
