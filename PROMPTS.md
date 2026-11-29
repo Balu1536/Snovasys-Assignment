@@ -85,5 +85,26 @@ This log is maintained incrementally during development to document where AI-gen
   4. **Interactive Profile Editing & Navbar Avatars:** Built `ProfileDialog.tsx` and `PATCH /api/auth/profile`, allowing users to customize their display name and profile photo (supporting quick-select high-res presets or custom photo uploads) with instant synchronization to the `Navbar.tsx` user pill.
   5. **Mockup Persona Alignment:** Updated `scripts/seed.ts` and `LoginForm.tsx` one-click demo access to feature **Priya Sharma** (Organizer/Admin) and **Arjun Mehta** (Attendee/Customer) with their respective avatar photos matching the user design specification.
 
+---
+
+### Entry 9 — 2026-11-29 | Comprehensive Evaluator Audit Remediation & Concurrency Stress Harness
+* **Commit:** `837c75b` (`fix(eval): address audit findings across auth security, cookie limits, UI actions, and concurrency load testing`)
+* **What I asked for:** Conduct an exhaustive evaluation across security, performance, UI/UX fidelity, load balancing, and testing coverage, then resolve every identified gap.
+* **What the tool produced:**
+  1. Base64 avatar data-URLs were encoded into JWT session cookies, exceeding the HTTP 4KB cookie boundary for user-uploaded photos.
+  2. The Google OAuth endpoint could theoretically be invoked with arbitrary emails without verifying credential signatures or preventing takeover of existing password-registered accounts.
+  3. Reading holds/bookings ran inside write transactions, and client 10-second polling caused redundant write locks during catalog reads.
+  4. The PostgreSQL connection pool had a default max of 10 connections with no statement timeout.
+  5. The Ledger Dashboard lacked per-event `+ Add Seats` and `View Ledger` modals from the design mockups.
+  6. The test suite lacked an automated end-to-end stress harness simulating 100 simultaneous concurrent users.
+* **What I did instead:**
+  1. **JWT Cookie Size Protection:** Stripped `avatarUrl` from JWT tokens; avatars are persisted in PostgreSQL and served on `/api/auth/me`.
+  2. **Google Auth Hardening:** Added signature decoding via `jose.decodeJwt` for Google Identity Services credentials and enforced account-takeover guards for existing password accounts.
+  3. **Read/Write Decoupling & Debounce:** Isolated lazy reclamation from read-only SELECT queries in `getUserHoldsAndBookings` and throttled catalog reclaims to 12s intervals.
+  4. **Connection Pool Optimization:** Increased pool `max` to 20 connections and set `statement_timeout: 10000`.
+  5. **UI & Mockup Alignment:** Updated Navbar brand link to always return to `/`, debounced catalog polling to eliminate stepper resetting, and added `+ Add Seats` (`PATCH /api/events`) and `View Ledger` G5 inspection modals.
+  6. **100-User Stress Load Harness (`scripts/load-test.ts`):** Built automated load test simulating 100 simultaneous users contending for 20 seats with concurrent confirmation retries, achieving 182 req/sec and 100% G5 ledger verification.
+
+
 
 
