@@ -17,6 +17,8 @@
     "test:autocannon": "tsx scripts/autocannon-test.ts",
     "test:k6": "k6 run scripts/k6-load.js",
     "test:e2e": "playwright test",
+    "test:e2e:trace": "playwright show-trace",
+    "test:e2e:report": "playwright show-report playwright-artifacts/html-report",
     "test": "npm run test:schema && npm run test:concurrency && npm run test:api"
   },
   "dependencies": {

@@ -22,3 +22,4 @@ documentation/
 Thumbs.db
 test-results/
 playwright-report/
+playwright-artifacts/

@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+const SCREENSHOT_DIR = "playwright-artifacts/screenshots";
+
 test.describe("SaveSlot End-to-End User Journeys", () => {
   test("Customer journey: 1-click login, hold seat, countdown timer, confirm booking", async ({
     page,
@@ -8,6 +10,7 @@ test.describe("SaveSlot End-to-End User Journeys", () => {
     await page.goto("/login");
     await expect(page).toHaveTitle(/SaveSlot/i);
     await expect(page.locator("h1")).toContainText("Sign in to SaveSlot");
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/01-login-screen.png`, fullPage: true });
 
     // 2. Click 1-Click Demo Access as Arjun (Customer)
     const arjunBtn = page.getByRole("button", { name: /Arjun — Attendee/i });
@@ -17,6 +20,7 @@ test.describe("SaveSlot End-to-End User Journeys", () => {
     // 3. Lands on Home / Events Catalog
     await page.waitForURL("/");
     await expect(page.locator(".navbar-username")).toContainText("Arjun Mehta");
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/02-customer-events-catalog.png`, fullPage: true });
 
     // 4. Inspect First Event Card
     const firstEvent = page.locator(".event-card-group").first();
@@ -33,6 +37,7 @@ test.describe("SaveSlot End-to-End User Journeys", () => {
       const holdDrawer = firstEvent.locator(".hold-drawer");
       await expect(holdDrawer).toBeVisible({ timeout: 5000 });
       await expect(holdDrawer.locator(".hold-timer-pill")).toContainText(/Expires in 0[12]:[0-5][0-9]/);
+      await page.screenshot({ path: `${SCREENSHOT_DIR}/03-active-hold-timer.png`, fullPage: true });
 
       // 7. Confirm the Booking
       const confirmBtn = holdDrawer.getByRole("button", { name: "Confirm Booking" });
@@ -41,6 +46,7 @@ test.describe("SaveSlot End-to-End User Journeys", () => {
 
       // Drawer dismisses upon confirmation
       await expect(holdDrawer).not.toBeVisible({ timeout: 5000 });
+      await page.screenshot({ path: `${SCREENSHOT_DIR}/04-booking-confirmed.png`, fullPage: true });
     }
   });
 
@@ -66,5 +72,14 @@ test.describe("SaveSlot End-to-End User Journeys", () => {
 
     // Ledger table has G5 verification
     await expect(page.locator(".ledger-table")).toBeVisible();
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/05-admin-ledger-dashboard.png`, fullPage: true });
+
+    // Open View Ledger modal for first event
+    const viewLedgerBtn = page.getByRole("button", { name: "View Ledger" }).first();
+    if (await viewLedgerBtn.isVisible()) {
+      await viewLedgerBtn.click();
+      await expect(page.getByText(/Live Capacity Ledger Audit/i)).toBeVisible();
+      await page.screenshot({ path: `${SCREENSHOT_DIR}/06-admin-audit-modal.png` });
+    }
   });
 });
