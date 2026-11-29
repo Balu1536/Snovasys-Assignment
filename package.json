@@ -13,6 +13,7 @@
     "test:schema": "tsx --test tests/schema.test.ts",
     "test:concurrency": "tsx --test tests/concurrency.test.ts",
     "test:api": "tsx --test tests/api.integration.test.ts",
+    "test:load": "tsx scripts/load-test.ts",
     "test": "npm run test:schema && npm run test:concurrency && npm run test:api"
   },
   "dependencies": {

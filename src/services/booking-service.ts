@@ -112,6 +112,7 @@ export async function reclaimExpiredHolds(
 /**
  * G1 & G2: Reclaims expired holds for the target event, then performs an atomic
  * conditional decrement of events.available_seats inside a single transaction.
+ * MED-1: Rejects if the user already holds an active seat for this event.
  */
 export async function placeSeatHold(
   userId: string,
@@ -383,37 +384,50 @@ export async function getUserHoldsAndBookings(userId: string): Promise<{
 }> {
   assertUuid(userId, "userId");
 
-  return withTransaction(async (client) => {
+  // HIGH-4: Run the write transaction (reclaim) separately, then read-only queries
+  // outside any transaction to avoid holding a write lock during two plain SELECTs.
+  const client = await (await import("../lib/db")).getPool().connect();
+  try {
+    await client.query("BEGIN");
     await reclaimExpiredHolds(client);
+    await client.query("COMMIT");
+  } catch (err) {
+    try { await client.query("ROLLBACK"); } catch { /* ignore */ }
+    throw err;
+  } finally {
+    client.release();
+  }
 
-    const { rows: activeHolds } = await client.query<UserHoldDetail>(
-      `SELECT h.*,
-              e.name AS event_name,
-              e.category AS event_category,
-              e.event_date,
-              e.venue AS event_venue
-       FROM holds h
-       JOIN events e ON e.id = h.event_id
-       WHERE h.user_id = $1
-         AND h.status = 'ACTIVE'
-         AND h.expires_at > NOW()
-       ORDER BY h.created_at DESC`,
-      [userId]
-    );
+  // Plain reads — no transaction needed.
+  const { pool } = await import("../lib/db");
 
-    const { rows: bookings } = await client.query<UserBookingDetail>(
-      `SELECT b.*,
-              e.name AS event_name,
-              e.category AS event_category,
-              e.event_date,
-              e.venue AS event_venue
-       FROM bookings b
-       JOIN events e ON e.id = b.event_id
-       WHERE b.user_id = $1
-       ORDER BY b.created_at DESC`,
-      [userId]
-    );
+  const { rows: activeHolds } = await pool.query<UserHoldDetail>(
+    `SELECT h.*,
+            e.name AS event_name,
+            e.category AS event_category,
+            e.event_date,
+            e.venue AS event_venue
+     FROM holds h
+     JOIN events e ON e.id = h.event_id
+     WHERE h.user_id = $1
+       AND h.status = 'ACTIVE'
+       AND h.expires_at > NOW()
+     ORDER BY h.created_at DESC`,
+    [userId]
+  );
 
-    return { activeHolds, bookings };
-  });
+  const { rows: bookings } = await pool.query<UserBookingDetail>(
+    `SELECT b.*,
+            e.name AS event_name,
+            e.category AS event_category,
+            e.event_date,
+            e.venue AS event_venue
+     FROM bookings b
+     JOIN events e ON e.id = b.event_id
+     WHERE b.user_id = $1
+     ORDER BY b.created_at DESC`,
+    [userId]
+  );
+
+  return { activeHolds, bookings };
 }

@@ -39,7 +39,7 @@ export default function Navbar({ onCreateEvent }: NavbarProps) {
     <>
       <nav className="navbar">
         <div className="navbar-left">
-          <Link href={isAdmin ? "/ledger" : "/"} className="navbar-brand">
+          <Link href="/" className="navbar-brand">
             SaveSlot
           </Link>
 

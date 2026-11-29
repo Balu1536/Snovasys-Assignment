@@ -9,9 +9,10 @@ function createPool(): Pool {
   const connectionString = resolveDatabaseUrl();
   return new Pool({
     connectionString,
-    max: 10,
+    max: 20,                       // bumped from 10 to handle concurrent load tests
     connectionTimeoutMillis: 5000,
     idleTimeoutMillis: 30000,
+    statement_timeout: 10000,      // kill runaway queries after 10 s
   });
 }
 

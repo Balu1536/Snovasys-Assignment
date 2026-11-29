@@ -51,7 +51,6 @@ export const PATCH = withErrorHandler(async (req: NextRequest) => {
     email: updated.email,
     fullName: updated.full_name,
     role: updated.role,
-    avatarUrl: updated.avatar_url,
   });
 
   await setSessionCookie(token);

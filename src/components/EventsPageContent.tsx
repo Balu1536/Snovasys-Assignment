@@ -36,7 +36,13 @@ export default function EventsPageContent() {
     try {
       const res = await fetch("/api/events");
       const data = await res.json();
-      setEvents(data.events ?? []);
+      const nextList = data.events ?? [];
+      setEvents((prev) => {
+        if (JSON.stringify(prev) === JSON.stringify(nextList)) {
+          return prev;
+        }
+        return nextList;
+      });
     } catch {
       // silent
     } finally {

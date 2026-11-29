@@ -37,7 +37,6 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     email: user.email,
     fullName: user.full_name,
     role: user.role,
-    avatarUrl: user.avatar_url,
   });
 
   await setSessionCookie(token);

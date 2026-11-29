@@ -5,13 +5,12 @@ import { withErrorHandler } from "@/lib/api-utils";
 import { AuthError } from "@/lib/errors";
 
 export const GET = withErrorHandler(async (req) => {
-  // Protect the cron endpoint with a bearer token in production
+  // CRON_SECRET is always required. Set it in .env.
+  // Without it, any anonymous user could trigger a heavy global lock sweep.
   const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret) {
-    const auth = req.headers.get("Authorization");
-    if (auth !== `Bearer ${cronSecret}`) {
-      throw new AuthError("Invalid cron secret.");
-    }
+  const auth = req.headers.get("Authorization");
+  if (!cronSecret || auth !== `Bearer ${cronSecret}`) {
+    throw new AuthError("Invalid or missing cron secret. Set CRON_SECRET in .env.");
   }
 
   const client = await getPool().connect();

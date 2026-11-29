@@ -2,6 +2,13 @@ import { withTransaction } from "../lib/db";
 import { ValidationError } from "../lib/errors";
 import { reclaimExpiredHolds, type HoldRecord } from "./booking-service";
 
+// HIGH-1: Throttle the lazy reclaim so that the 10s client poll from 50 browsers
+// doesn't fire 50 × reclaimExpiredHolds write-transactions per 10 seconds.
+// The background sweeper already runs every 15 s, so skip the reclaim if one
+// happened within the last 12 seconds.
+let lastReclaimTs = 0;
+const RECLAIM_THROTTLE_MS = 12_000;
+
 export interface EventRecord {
   id: string;
   organizer_id: string;
@@ -79,8 +86,12 @@ export async function listEventsWithUserHolds(
   userId: string | null
 ): Promise<EventWithUserHolds[]> {
   return withTransaction(async (client) => {
-    // G2: Reclaim expired holds before reading live availability
-    await reclaimExpiredHolds(client);
+    // G2 lazy expiry — throttled to avoid write-lock storms on polling clients.
+    const now = Date.now();
+    if (now - lastReclaimTs > RECLAIM_THROTTLE_MS) {
+      await reclaimExpiredHolds(client);
+      lastReclaimTs = now;
+    }
 
     const { rows: events } = await client.query<EventRecord>(
       `SELECT *
@@ -111,5 +122,30 @@ export async function listEventsWithUserHolds(
       ...ev,
       activeHolds: holdsByEvent.get(ev.id) ?? [],
     }));
+  });
+}
+
+export async function addEventCapacity(
+  eventId: string,
+  additionalSeats: number
+): Promise<EventRecord> {
+  if (!Number.isInteger(additionalSeats) || additionalSeats < 1) {
+    throw new ValidationError("additionalSeats must be an integer >= 1.");
+  }
+
+  return withTransaction(async (client) => {
+    const { rows } = await client.query<EventRecord>(
+      `UPDATE events
+       SET total_capacity = total_capacity + $2,
+           available_seats = available_seats + $2
+       WHERE id = $1
+       RETURNING *`,
+      [eventId, additionalSeats]
+    );
+
+    if (rows.length === 0) {
+      throw new ValidationError("Event not found.");
+    }
+    return rows[0];
   });
 }

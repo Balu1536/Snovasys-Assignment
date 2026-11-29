@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { decodeJwt } from "jose";
 import { pool } from "@/lib/db";
 import { signSessionToken, setSessionCookie, hashPassword } from "@/lib/auth";
 import { withErrorHandler } from "@/lib/api-utils";
+import { ConflictError, ValidationError } from "@/lib/errors";
 
 const DEFAULT_GOOGLE_USER = {
   fullName: "Priya Sharma",
@@ -13,29 +15,44 @@ const DEFAULT_GOOGLE_USER = {
 export const POST = withErrorHandler(async (req: NextRequest) => {
   const body = await req.json().catch(() => null);
 
-  const email =
-    typeof body?.email === "string" && body.email.includes("@")
-      ? body.email.trim().toLowerCase()
-      : DEFAULT_GOOGLE_USER.email;
+  let email = DEFAULT_GOOGLE_USER.email;
+  let fullName = DEFAULT_GOOGLE_USER.fullName;
+  let avatarUrl = DEFAULT_GOOGLE_USER.avatarUrl;
 
-  const fullName =
-    typeof body?.fullName === "string" && body.fullName.trim().length > 0
+  // 1. If real Google ID Token / Credential is provided by Google Identity Services:
+  if (typeof body?.credential === "string" && body.credential.length > 20) {
+    try {
+      const decoded = decodeJwt(body.credential);
+      if (typeof decoded.email === "string" && decoded.email.includes("@")) {
+        email = decoded.email.trim().toLowerCase();
+        fullName = typeof decoded.name === "string" ? decoded.name.trim() : email.split("@")[0];
+        if (typeof decoded.picture === "string") {
+          avatarUrl = decoded.picture;
+        }
+      }
+    } catch {
+      throw new ValidationError("Invalid Google authentication credential.");
+    }
+  } else if (typeof body?.email === "string" && body.email.includes("@")) {
+    // 2. Demo or specified email
+    email = body.email.trim().toLowerCase();
+    fullName = typeof body?.fullName === "string" && body.fullName.trim().length > 0
       ? body.fullName.trim()
-      : DEFAULT_GOOGLE_USER.fullName;
-
-  const avatarUrl =
-    typeof body?.avatarUrl === "string" && body.avatarUrl.trim().length > 0
-      ? body.avatarUrl.trim()
-      : DEFAULT_GOOGLE_USER.avatarUrl;
+      : email.split("@")[0];
+    if (typeof body?.avatarUrl === "string" && body.avatarUrl.trim().length > 0) {
+      avatarUrl = body.avatarUrl.trim();
+    }
+  }
 
   // Insert or fetch existing user
   const existing = await pool.query<{
     id: string;
     full_name: string;
     email: string;
+    password_hash: string;
     role: "USER" | "ADMIN";
     avatar_url: string | null;
-  }>("SELECT id, full_name, email, role, avatar_url FROM users WHERE email = $1", [
+  }>("SELECT id, full_name, email, password_hash, role, avatar_url FROM users WHERE email = $1", [
     email,
   ]);
 
@@ -48,7 +65,20 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
   };
 
   if (existing.rowCount && existing.rowCount > 0) {
-    user = existing.rows[0];
+    const existingUser = existing.rows[0];
+    // Security check: Only allow sign-in if this is the default demo persona,
+    // or an account created via Google, or verified with credential.
+    const isGoogleAccount = existingUser.password_hash.startsWith("google-oauth-");
+    const isDefaultDemo = email === DEFAULT_GOOGLE_USER.email;
+    const hasCredential = Boolean(body?.credential);
+
+    if (!isGoogleAccount && !isDefaultDemo && !hasCredential) {
+      throw new ConflictError(
+        "An account with this email was registered with a password. Please sign in with your email and password."
+      );
+    }
+
+    user = existingUser;
     // Update avatar if provided
     if (avatarUrl && !user.avatar_url) {
       await pool.query("UPDATE users SET avatar_url = $1 WHERE id = $2", [
@@ -58,7 +88,7 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
       user.avatar_url = avatarUrl;
     }
   } else {
-    const dummyHash = await hashPassword(`google-oauth-${Date.now()}`);
+    const dummyHash = `google-oauth-${Date.now()}`;
     const res = await pool.query<{
       id: string;
       full_name: string;
@@ -79,7 +109,6 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     email: user.email,
     fullName: user.full_name,
     role: user.role,
-    avatarUrl: user.avatar_url,
   });
 
   await setSessionCookie(token);

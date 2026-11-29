@@ -14,7 +14,9 @@ export interface SessionUser {
   email: string;
   fullName?: string;
   role?: UserRole;
-  avatarUrl?: string | null;
+  // avatarUrl is intentionally NOT stored in the JWT cookie.
+  // Cookies have a 4 KB limit — storing a base64 data-URL would silently
+  // break the cookie. avatarUrl is fetched from the DB in /api/auth/me.
 }
 
 function getJwtSecret(): Uint8Array {
@@ -47,7 +49,7 @@ export async function signSessionToken(payload: SessionUser): Promise<string> {
     email: payload.email,
     fullName: payload.fullName,
     role: payload.role ?? "USER",
-    avatarUrl: payload.avatarUrl ?? null,
+    // avatarUrl is never encoded into the JWT — see SessionUser comment above.
   })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.userId)
@@ -71,8 +73,7 @@ export async function verifySessionToken(
       fullName:
         typeof payload.fullName === "string" ? payload.fullName : undefined,
       role,
-      avatarUrl:
-        typeof payload.avatarUrl === "string" ? payload.avatarUrl : undefined,
+      // avatarUrl is NOT in the JWT; callers must fetch from DB if needed.
     };
   } catch {
     return null;
