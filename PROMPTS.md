@@ -105,6 +105,19 @@ This log is maintained incrementally during development to document where AI-gen
   5. **UI & Mockup Alignment:** Updated Navbar brand link to always return to `/`, debounced catalog polling to eliminate stepper resetting, and added `+ Add Seats` (`PATCH /api/events`) and `View Ledger` G5 inspection modals.
   6. **100-User Stress Load Harness (`scripts/load-test.ts`):** Built automated load test simulating 100 simultaneous users contending for 20 seats with concurrent confirmation retries, achieving 182 req/sec and 100% G5 ledger verification.
 
+---
+
+### Entry 10 — 2026-11-29 | Multi-Tier Load & Concurrency Architecture (k6 + Autocannon + Playwright Live URL)
+* **Commit:** `4ecde3e` (`feat(testing): add Grafana k6 script, Autocannon stress harness, and live URL testing support`)
+* **What I asked for:** Implement dedicated load testing tools (Grafana k6, Autocannon) and configure Playwright to cleanly support remote base URLs for testing on deployed cloud environments (Vercel / Render).
+* **What the tool produced:** Initially, high-concurrency verification was driven via `node:test` and custom Node scripts, but lacked standard tooling for DevOps load injection across public cloud endpoints.
+* **What was wrong with it:** In remote deployments (Vercel / Render), developers and evaluators require standard CLI tools like `k6` and `autocannon` to blast public endpoints with virtual users without opening heavy browser instances that exhaust RAM.
+* **What I did instead:**
+  1. **Grafana k6 Suite (`scripts/k6-load.js`):** Scripted a virtual-user ramp-up (up to 50 concurrent VUs) testing login, event catalog inspection, and concurrent seat hold requests. Enforced threshold assertions: `p(95) < 500ms` and `rate(500) == 0`. Run via `npm run test:k6` or `TARGET_URL=https://... k6 run scripts/k6-load.js`.
+  2. **Autocannon 1-Command Stress Runner (`scripts/autocannon-test.ts`):** Automated a 50-connection parallel blast measuring exact throughput (req/sec), p50, p90, p99 latency, and verifying 2xx (Holds) vs 409 (Sold Out) without 5xx errors. Run via `npm run test:autocannon` or `TARGET_URL=https://... npm run test:autocannon`.
+  3. **Playwright Live URL Decoupling (`playwright.config.ts`):** Dynamically disabled local Next.js `webServer` spawn when `PLAYWRIGHT_TEST_BASE_URL` is provided, enabling zero-overhead browser UI testing directly against deployed production URLs.
+
+
 
 
 
