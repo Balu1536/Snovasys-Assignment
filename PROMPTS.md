@@ -117,6 +117,20 @@ This log is maintained incrementally during development to document where AI-gen
   2. **Autocannon 1-Command Stress Runner (`scripts/autocannon-test.ts`):** Automated a 50-connection parallel blast measuring exact throughput (req/sec), p50, p90, p99 latency, and verifying 2xx (Holds) vs 409 (Sold Out) without 5xx errors. Run via `npm run test:autocannon` or `TARGET_URL=https://... npm run test:autocannon`.
   3. **Playwright Live URL Decoupling (`playwright.config.ts`):** Dynamically disabled local Next.js `webServer` spawn when `PLAYWRIGHT_TEST_BASE_URL` is provided, enabling zero-overhead browser UI testing directly against deployed production URLs.
 
+---
+
+### Entry 11 — 2026-11-29 | Playwright Artifacts Isolation (Full Tracing, Step Screenshots & Video Recordings)
+* **Commit:** `4e2af10` (`feat(e2e): configure full execution tracing, step screenshots, and video recordings in dedicated artifacts folder`)
+* **What I asked for:** Configure automated tracing, video recordings, and step-by-step screenshots saved into a dedicated artifacts directory for auditability and demo presentation.
+* **What the tool produced:** Initially, test runs either dumped raw files into the workspace root or didn't capture continuous video and trace timelines during test passes.
+* **What was wrong with it:** Without dedicated artifact structuring, binary media files (.webm, .png, .zip) clutter repository trees, and evaluators cannot easily review visual timeline recordings or drill down into trace files via Playwright's Trace Viewer.
+* **What I did instead:**
+  1. **Dedicated Directory (`playwright-artifacts/`):** Configured `outputDir: "./playwright-artifacts/test-results"` and `html-report` directory, adding them to `.gitignore` to prevent repository bloat.
+  2. **Full-Execution Video & Tracing:** Enabled `trace: "on"` and `video: { mode: "on", size: { width: 1280, height: 720 } }` in `playwright.config.ts`.
+  3. **Milestone Screenshots (`playwright-artifacts/screenshots/`):** Added explicit high-res screenshot capture across 6 visual milestones (Login, Events Catalog, Active Hold Drawer with 2m countdown, Confirmed Booking, Admin Ledger, and Ledger Audit Modal).
+  4. **Viewer Scripts:** Added `npm run test:e2e:trace` and `npm run test:e2e:report` to `package.json` for one-click trace and video playback.
+
+
 
 
 
