@@ -128,10 +128,18 @@ This log is maintained incrementally during development to document where AI-gen
   1. **Dedicated Directory (`playwright-artifacts/`):** Configured `outputDir: "./playwright-artifacts/test-results"` and `html-report` directory, adding them to `.gitignore` to prevent repository bloat.
   2. **Full-Execution Video & Tracing:** Enabled `trace: "on"` and `video: { mode: "on", size: { width: 1280, height: 720 } }` in `playwright.config.ts`.
   3. **Milestone Screenshots (`playwright-artifacts/screenshots/`):** Added explicit high-res screenshot capture across 6 visual milestones (Login, Events Catalog, Active Hold Drawer with 2m countdown, Confirmed Booking, Admin Ledger, and Ledger Audit Modal).
-  4. **Viewer Scripts:** Added `npm run test:e2e:trace` and `npm run test:e2e:report` to `package.json` for one-click trace and video playback.
+  4. **Viewer Scripts:** Added `npm run test:e2e:trace` and `npm run test:e2e:report` to `package.json` for one-click trace and video playback.---
 
-
-
+### Entry 12 — 2026-11-30 | Live Cloud Deployment (Vercel + Neon) & Unauthenticated Landing Redirect
+* **Commit:** `d477317`, `45d9e0a` (`feat(ux): landing page redirects to login; add /events route for catalog`, `test(e2e): update flow.spec.ts URL matching for /events landing`)
+* **What I asked for:** Ensure the root landing URL (`/`) directs unauthenticated visitors straight to `/login` rather than exposing the event catalog, and run the automated load, stress, and Playwright E2E browser suites directly against the live Vercel production URL (`https://snovasys-assignment.vercel.app`).
+* **What the tool produced:** Initially, `src/app/page.tsx` directly rendered `EventsPageContent` (allowing anonymous browsing), and after login users were routed back to `/`. If `/` blindly redirected to `/login`, authenticated users visiting `/` would suffer redirect loops or get kicked out.
+* **What was wrong with it:** In production, unauthenticated users must land directly on the sign-in screen, while authenticated users need clean role-based routing (Admin → `/ledger`, Customer → `/events`) without infinite redirect loops.
+* **What I did instead:**
+  1. **Server-Side Redirect in `src/app/page.tsx`:** Verified session token via `getCurrentUser()`: unauthenticated visitors receive HTTP 307 redirect to `/login`, `ADMIN` users route to `/ledger`, and `USER` attendees route to `/events`.
+  2. **Dedicated `/events` Catalog Route:** Created `src/app/events/page.tsx` hosting `EventsPageContent` inside `AuthProvider`. Updated login and signup completion hooks to route attendees to `/events`.
+  3. **Live Cloud Concurrency & Stress Verification (Autocannon):** Executed 50 concurrent connections over 10s against `https://snovasys-assignment.vercel.app`: 1,600 total requests processed (160.0 req/sec, p50: 280ms). Successfully claimed available seats (28 holds) with remaining 1,572 requests gracefully rejected with `409 Conflict` (zero 5xx server crashes).
+  4. **Live Playwright E2E Verification:** Ran headless browser testing against the live Vercel production URL. Both customer journey (1-click login, hold seat, countdown timer, confirm booking) and admin journey (ledger audit, KPI metrics) passed cleanly with all 6 visual milestone artifacts captured.
 
 
 
