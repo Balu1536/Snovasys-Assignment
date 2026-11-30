@@ -35,7 +35,7 @@ export default function LoginForm() {
         if (data.user?.role === "ADMIN") {
           router.push("/ledger");
         } else {
-          router.push("/");
+          router.push("/events");
         }
       } catch {
         setError("Network error. Please try again.");
@@ -63,7 +63,7 @@ export default function LoginForm() {
       }
 
       await refresh();
-      router.push("/");
+      router.push("/events");
     } catch {
       setError("Network error during Google sign-in.");
     } finally {

@@ -34,7 +34,7 @@ export default function SignupForm() {
         }
 
         await refresh();
-        router.push("/");
+        router.push("/events");
       } catch {
         setError("Network error. Please try again.");
       } finally {
@@ -61,7 +61,7 @@ export default function SignupForm() {
       }
 
       await refresh();
-      router.push("/");
+      router.push("/events");
     } catch {
       setError("Network error during Google sign-up.");
     } finally {
@@ -193,3 +193,4 @@ export default function SignupForm() {
     </div>
   );
 }
+
