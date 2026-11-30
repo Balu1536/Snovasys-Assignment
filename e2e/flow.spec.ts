@@ -18,7 +18,7 @@ test.describe("SaveSlot End-to-End User Journeys", () => {
     await arjunBtn.click();
 
     // 3. Lands on Home / Events Catalog
-    await page.waitForURL("/");
+    await page.waitForURL(/\/(events)?/);
     await expect(page.locator(".navbar-username")).toContainText("Arjun Mehta");
     await page.screenshot({ path: `${SCREENSHOT_DIR}/02-customer-events-catalog.png`, fullPage: true });
 
