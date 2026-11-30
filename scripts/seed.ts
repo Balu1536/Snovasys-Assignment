@@ -45,6 +45,62 @@ const SEED_EVENTS: SeedEvent[] = [
     totalCapacity: 25,
     availableSeats: 0, // Sold Out pill
   },
+  {
+    name: "A.R. Rahman Live Symphonic Experience",
+    category: "Concert",
+    eventDateOffsetDays: 12,
+    venue: "Palace Grounds, Bengaluru",
+    totalCapacity: 100,
+    availableSeats: 85,
+  },
+  {
+    name: "Acoustic Sunset Rooftop Jam",
+    category: "Concert",
+    eventDateOffsetDays: 5,
+    venue: "Skydeck Lounge, Indiranagar",
+    totalCapacity: 20,
+    availableSeats: 1, // 1 seat left - urgent low stock
+  },
+  {
+    name: "Distributed Systems & Raft Consensus Masterclass",
+    category: "Workshop",
+    eventDateOffsetDays: 8,
+    venue: "Snovasys Virtual Auditorium (Live)",
+    totalCapacity: 25,
+    availableSeats: 25, // Brand new event: full capacity available
+  },
+  {
+    name: "Bangalore to Goa Overnight AC Sleeper",
+    category: "Bus",
+    eventDateOffsetDays: 4,
+    venue: "Majestic Terminal 3 -> Panaji Kadamba",
+    totalCapacity: 36,
+    availableSeats: 4, // 4 seats left - weekend rush
+  },
+  {
+    name: "NextGen AI & LLM Engineering Summit",
+    category: "Conference",
+    eventDateOffsetDays: 16,
+    venue: "NIMHANS Convention Center, Bengaluru",
+    totalCapacity: 80,
+    availableSeats: 65,
+  },
+  {
+    name: "IPL 2026 Season Opener — Pavilion VIP Box",
+    category: "Sports",
+    eventDateOffsetDays: 20,
+    venue: "M. Chinnaswamy Stadium, Bangalore",
+    totalCapacity: 20,
+    availableSeats: 0, // Sold out VIP box
+  },
+  {
+    name: "IMAX 70mm Midnight Screening: Interstellar",
+    category: "Screening",
+    eventDateOffsetDays: 2,
+    venue: "PVR Forum Koramangala IMAX",
+    totalCapacity: 45,
+    availableSeats: 2, // 2 seats left - high rush
+  },
 ];
 
 async function seed(): Promise<void> {
